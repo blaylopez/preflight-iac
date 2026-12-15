@@ -54,7 +54,8 @@ def handler(event, context):
         if os.environ.get("ARMED") != "true" or os.environ.get("ENABLE_BEDROCK") != "false":
             return gate.reply(403)
         end = gate.deadline()
-        if not end - 1800 <= time.time() < end - 20:
+        start = int(os.environ.get("OPEN_EPOCH", end - 1800))
+        if not end - 8 * 86400 <= start <= time.time() < end - 20:
             return gate.reply(403)
         try:
             ip = visitor(event)
@@ -74,7 +75,7 @@ def handler(event, context):
         ):
             return gate.reply(403)
         db, table = gate.client("dynamodb"), os.environ["DAILY_TABLE"]
-        ticket = quota.reserve(db, table, ip, int(time.time() * 1000))
+        ticket = quota.reserve(db, table, ip, int(time.time() * 1000), keep_until=end)
         if not ticket:
             return gate.reply(429)
         # Conservar el turno en caso de resultado ambiguo. Ningún reintento de análisis.

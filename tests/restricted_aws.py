@@ -152,9 +152,14 @@ def provision(cf, name, doc, zone, end, cleanup):
         OnFailure="DELETE",
         TimeoutInMinutes=14,
         Parameters=[{"ParameterKey": "GuestZone", "ParameterValue": zone}],
-        Tags=[{"Key": "Purpose", "Value": "GuestRehearsal"}, {"Key": "ExpiresUTC", "Value": utc}],
+        Tags=[
+            {"Key": "Purpose", "Value": "GuestRehearsal"},
+            {"Key": "ExpiresUTC", "Value": utc},
+            {"Key": "Audience", "Value": "Jury" if "ExpireEdgeStop" in doc["Resources"] else "Trial"},
+        ],
     )
-    while time.time() < end - 420:
+    deadline = min(end - 420, time.time() + 900)
+    while time.time() < deadline:
         state = cf.describe_stacks(StackName=stack)["Stacks"][0]["StackStatus"]
         if state == "CREATE_COMPLETE":
             ids = {r["LogicalResourceId"]: r["PhysicalResourceId"] for r in resources(cf, stack)}

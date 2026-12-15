@@ -64,7 +64,7 @@ def advance(record, ip, now):
     }
 
 
-def reserve(db, table, ip, now):
+def reserve(db, table, ip, now, *, keep_until=0):
     row = db.get_item(TableName=table, Key=KEY, ConsistentRead=True).get("Item")
     if not row or row.get("enabled") != {"BOOL": True}:
         raise PermissionError
@@ -103,7 +103,8 @@ def reserve(db, table, ip, now):
                 ":ticket": ticket,
                 ":now": {"N": str(now)},
                 ":until": {"N": str(now + LEASE)},
-                ":expires": {"N": str(now // 1000 + 25 * 3600)},
+                # Conservar el contador entre visitas espaciadas. La ventana sigue siendo móvil.
+                ":expires": {"N": str(max(now // 1000 + 25 * 3600, keep_until + 86400))},
             },
         )
     except ClientError as exc:

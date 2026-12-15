@@ -4,6 +4,7 @@ import { chromium } from "playwright-core";
 
 const origin = process.argv[2];
 const trial = process.argv[3] === "--restricted";
+const live = process.argv[3] === "--public";
 let proof;
 if (trial) {
   assert.match(origin, /^https:\/\/[a-z0-9]+\.cloudfront\.net$/);
@@ -11,6 +12,8 @@ if (trial) {
   proof = "";
   for await (const chunk of process.stdin) proof += chunk;
   if (!/^[a-f0-9]{64}$/.test(proof)) throw new Error("Acceso de prueba");
+} else if (live) {
+  assert.match(origin, /^https:\/\/[a-z0-9]+\.cloudfront\.net$/);
 } else {
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 }
@@ -65,11 +68,11 @@ try {
   assert.equal(await page.locator("input[type=password]").count(), 0);
   const button = (name) => page.getByRole("button", { name });
   async function audit(count) {
-    if (trial) await new Promise((resolve) => setTimeout(resolve, 1100));
+    if (trial || live) await new Promise((resolve) => setTimeout(resolve, 1100));
     const response = page.waitForResponse(origin + "/guest/audit");
     await button(/Ejecutar auditoría/).click();
     const res = await response;
-    if (trial) console.log("guest-status", res.status());
+    if (trial || live) console.log("guest-status", res.status());
     assert.equal(res.status(), 200);
     const data = await res.json();
     assert.equal(data.audit_details.analysis, "static");
@@ -134,6 +137,7 @@ try {
     0,
   );
   assert.equal(posts.length, 5);
+  if (live) console.log("PUBLIC_OK static:9,4,0 upload:2,1 download:md history:empty");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

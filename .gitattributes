@@ -1,1 +1,7 @@
 .githooks/* text eol=lf
+# Reproduce the guest build on Windows and Unix.
+frontend/index.html text eol=lf
+frontend/public/plane.svg text eol=crlf
+backend/**/*.py text eol=lf
+backend/**/*.csv text eol=lf
+guest_aws/**/*.py text eol=lf

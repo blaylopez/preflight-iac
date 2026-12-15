@@ -1,13 +1,15 @@
 """Corte de admisión. El manejador fija la concurrencia en cero y no tiene ruta de reactivación."""
 
 import os
+import time
 
 import boto3
 from botocore.config import Config
 
 
 def handler(event, context):
-    if (
+    scheduled = event == {"action": "expire"} and time.time() >= int(os.environ.get("END_EPOCH", "9999999999"))
+    if not scheduled and (
         event.get("source") != "aws.cloudwatch"
         or event.get("alarmArn") != os.environ["ALARM_ARN"]
         or event.get("alarmData", {}).get("state", {}).get("value") != "ALARM"

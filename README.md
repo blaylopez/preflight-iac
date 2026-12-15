@@ -2,41 +2,60 @@
 
 **¿Aprobarías un cambio que pide lectura pública para los archivos de tus clientes?**
 
-En la [línea 7 del ejemplo de Terraform](samples/01-vulnerable-vpc.tf#L7), `acl = "public-read"` solicita ese permiso. PreFlight señala la línea, explica el riesgo y estima cuánto costarían los recursos antes de desplegarlos. El equipo puede comparar una corrección y volver a analizarla sin salir del editor.
+PreFlight IaC ayuda a los equipos de desarrollo a revisar permisos, riesgos y costos mientras la infraestructura todavía es código. Analiza Terraform, AWS SAM y CloudFormation, señala dónde corregir y vuelve a evaluar la propuesta antes de que el equipo decida aplicarla.
 
-**Hackatón AWS · Reto 5 · Productividad laboral**
+**[Abrir la demo en AWS sin cuenta](https://d29n5irdmquti7.cloudfront.net/)** · [Probar en local](#demo-local) · [Arquitectura en AWS](#arquitectura-en-aws) · [Resultados](#resultados)
 
-[Probar en local](#demo-local) · [Casos de uso](#casos-de-uso) · [Arquitectura](#arquitectura-en-aws) · [Resultados](#resultados) · [Seguridad](#seguridad-y-privacidad)
+Hackatón AWS desde cero · Reto 5 · Productividad laboral · Blaymiro López
 
-![Auditoría local de Terraform. El editor señala la línea 7 y el resumen muestra nueve controles activados y riesgo crítico.](docs/demo-ui.png)
+## Prueba la decisión del viernes
 
-## Demostración
+1. Abre la demo, elige **Terraform vulnerable** y pulsa **Ejecutar auditoría**.
+2. En **Resumen**, abre **SEC-004** y pulsa **Ir a línea 7**. La instrucción [`acl = "public-read"`](samples/01-vulnerable-vpc.tf#L7) solicita lectura pública. Para determinar el acceso efectivo también hay que verificar los bloqueos de S3.
+3. Decide qué cambio pedirías. En el minuto **4:15** del video de la entrega puedes comparar tu decisión con la del autor.
 
-La [aplicación local](#demo-local) permite probar los tres ejemplos y revisar archivos propios **sin cuenta de AWS ni llamadas a Nova**. El entorno de AWS con historial por usuario requiere autenticación.
+![Demo sin cuenta. El hallazgo SEC-004 de S3 lleva a la línea 7 del editor de Terraform.](docs/demo-ui.png)
 
-| Momento del video | Qué se demuestra |
-| --- | --- |
-| 00:00 | La decisión de aprobar un cambio y el recorrido de la solicitud en AWS. |
-| 01:20 | Cómo pasar del hallazgo en Terraform a la línea de código. |
-| 02:00 | Cuánto cuesta la capacidad fija de DynamoDB y cómo revisar una alternativa. |
-| 02:40 | Una evaluación anterior de Nova Lite y el segundo análisis de la propuesta. |
-| 03:15 | El informe privado, el mapa de recursos y la auditoría de PreFlight. |
+La demo pública está programada hasta el **21 de diciembre de 2026 a las 23:59 de Guatemala (UTC−6)**. Cada red puede iniciar hasta seis auditorías por minuto. El cupo compartido es de 100 en 24 horas, con una auditoría a la vez. Si recibes `429`, espera un minuto. Si el cupo se agotó o la ventana terminó, los tres ejemplos siguen disponibles en [modo local](#demo-local).
+
+## Cómo se relacionan el video y la demo
+
+La demo pública y el recorrido local del video usan las mismas 12 reglas. El video también muestra la versión privada en AWS y una evaluación anterior con IA. La demostración completa de 4:35 acompaña la entrega del hackatón.
+
+| Momento del video | Qué muestra | Cómo comprobarlo |
+| --- | --- | --- |
+| 00:40 | Arquitectura privada en Amplify con Cognito e historial por usuario. | Consulta el [diagrama y el flujo de AWS](#arquitectura-en-aws). |
+| 01:20 | Auditoría local de Terraform. | Repite la revisión de la línea 7 en la demo pública. |
+| 02:00 | Costo estimado de SAM y comparación del código. | Abre **SAM de alto costo** y compara la propuesta. |
+| 02:40 | Ejecución privada anterior de Nova Lite en Amazon Bedrock. | Consulta los [resultados documentados](#resultados). La demo pública usa solo reglas. |
+| 03:15 | Privacidad, informe y mapa de recursos. | Descarga el informe y revisa **Arquitectura**. En la demo, el historial se borra al recargar. |
+| 03:45 | Auditoría de la propia plantilla de PreFlight. | Comprueba los días de retención con **Auditar PreFlight**. |
 
 ## Casos de uso
 
-Selecciona un ejemplo y pulsa **Ejecutar auditoría**. También puedes cargar un archivo `.tf`, `.yaml`, `.yml` o `.json` sin datos sensibles. El analizador admite Terraform, AWS SAM y CloudFormation.
+Para probar otro ejemplo, selecciónalo y pulsa **Ejecutar auditoría**. Si usas un archivo propio (`.tf`, `.yaml`, `.yml` o `.json`), **usa datos ficticios**. Al ejecutar la auditoría pública se envía el código a AWS. El nombre del archivo permanece en tu pestaña.
 
-| Ejemplo | Acción | Resultado reproducible con reglas locales |
+| Ejemplo | Acción | Resultado reproducible en la demo pública y en local |
 | --- | --- | --- |
-| [Terraform vulnerable](samples/01-vulnerable-vpc.tf) | Abre el hallazgo de S3 y pulsa **Ir a línea**. | Se activan **9 de 12 controles**. La solicitud de lectura pública exige revisar también los bloqueos de acceso del servicio. |
-| [SAM de alto costo](samples/02-expensive-sam.yaml) | Abre **Código** y selecciona **Primer cambio**. | La propuesta cambia la tabla a pago por solicitud, ajusta permisos, retención y arquitectura. Los controles activos pasan de **4 a 0**. |
-| [Auditar PreFlight](template.yaml) | En **Resumen → Evidencias**, elige **Retención** y busca `RetentionInDays`. | Ninguna regla se activa. Aun así, puedes comprobar que **5 grupos de logs** declaran siete días de retención. |
+| [Terraform vulnerable](samples/01-vulnerable-vpc.tf) | Abre el hallazgo de S3. | Se activan **9 de 12 controles**. El permiso de lectura pública está en la línea 7. |
+| [SAM de alto costo](samples/02-expensive-sam.yaml) | Abre **Código** y selecciona **Primer cambio**. | La propuesta cambia la tabla a pago por solicitud y ajusta permisos, retención y arquitectura. Los controles activos pasan de **4 a 0**. |
+| [Auditar PreFlight](template.yaml) | En **Resumen → Evidencias**, elige **Retención** y busca `RetentionInDays`. | Ninguna regla se activa. Puedes comprobar que **5 grupos de logs** declaran siete días de retención. |
 
-![Comparación del ejemplo SAM. La plantilla original permanece a la izquierda y la propuesta local muestra los cambios y el segundo escaneo a la derecha.](docs/demo-diff.png)
+![Comparación de la plantilla SAM con la propuesta y su segundo análisis.](docs/demo-diff.png)
 
-La revisión se puede compartir como **informe Markdown** o **inventario visual en SVG**. El código original permanece en el editor. El equipo decide qué cambios aplicar después de comprobar los permisos y el tráfico esperado.
+Puedes compartir un **informe Markdown** o un **inventario visual en SVG**. PreFlight mantiene el original en el editor y muestra los cambios por separado. El equipo decide qué cambios aplicar después de comprobar los permisos y el tráfico esperado.
 
 ## Arquitectura en AWS
+
+### Demo pública en CloudFront
+
+CloudFront sirve la interfaz desde un bucket privado de S3. Al pulsar **Ejecutar auditoría**, CloudFront firma la solicitud a Lambda. La función de admisión comprueba el origen y reserva un turno en DynamoDB. Una segunda función analiza el código sin salida a Internet. El informe vuelve al navegador y el motor carece de acceso al historial privado y a Bedrock.
+
+[Perímetro público](guest_aws/perimeter/public.js) · [Admisión](guest_aws/perimeter/entry.py) · [Cuotas](guest_aws/perimeter/quota.py) · [Motor aislado](guest_aws/worker/engine.py) · [Despliegue temporal](tests/public_demo.py)
+
+### Aplicación privada en Amplify
+
+Este es el recorrido autenticado del video. El jurado puede evaluar los ejemplos desde CloudFront sin solicitar credenciales ni acceder a los datos de otras personas.
 
 ![Arquitectura privada de PreFlight con Amplify, Cognito, API Gateway, Lambda, Step Functions, Bedrock, DynamoDB y S3.](docs/architecture-aws.png)
 
@@ -57,6 +76,10 @@ PreFlight [valida la respuesta](backend/advisor/response.py) y vuelve a escanear
 
 ## Resultados
 
+El 14 de diciembre de 2026 se comprobó el recorrido público sin iniciar sesión en Chrome. Los ejemplos devolvieron **9, 4 y 0 hallazgos**, respectivamente. Dos archivos de prueba con distintos permisos de lectura devolvieron 2 y 1. También se comprobaron la descarga del informe y el aislamiento del historial entre pestañas.
+
+### Evaluaciones privadas con Nova Lite
+
 El 13 de diciembre de 2026 se ejecutó una auditoría por ejemplo con Nova Lite en un entorno privado temporal de AWS. Los tiempos se midieron desde el navegador.
 
 | Plantilla | Controles activados | Puntaje y riesgo | Tiempo |
@@ -65,9 +88,9 @@ El 13 de diciembre de 2026 se ejecutó una auditoría por ejemplo con Nova Lite 
 | SAM de alto costo | 4 | 34/100 · Crítico | 3,008 s |
 | PreFlight IaC | 0 | 75/100 · Medio | 3,036 s |
 
-Las tres ejecuciones tardaron menos de 12 segundos. **Cero controles activados no garantiza una plantilla segura.** La autoauditoría obtuvo 75/100 con Nova, por debajo de los [umbrales de aceptación](tests/browser/nova.mjs) de 80 para la API y 85 para la interfaz. La aprobación del modelo para producción sigue pendiente.
+**Cero controles activados no garantiza una plantilla segura.** Nova asignó 75/100 a la propia infraestructura de PreFlight, por debajo de los [umbrales internos](tests/browser/nova.mjs) de 80 para la API y 85 para la interfaz. La integración con el modelo permanece desactivada. Los resultados de la tabla corresponden a pruebas anteriores y no se reproducen al pulsar el botón de la demo pública.
 
-El siguiente gráfico reconstruye **otra ejecución de Terraform**, del 12 de diciembre, a partir de [eventos de CloudWatch](docs/step-functions-events.json). Mide solo el flujo interno.
+El gráfico reconstruye el flujo interno de otra ejecución de Terraform del 12 de diciembre a partir de [eventos de CloudWatch](docs/step-functions-events.json).
 
 ![Ejecución de Step Functions Express con tres tareas completadas en 8,895 segundos.](docs/step-functions-flow.png)
 
@@ -81,8 +104,8 @@ El siguiente gráfico reconstruye **otra ejecución de Terraform**, del 12 de di
 
 - **Mínimo privilegio.** Cada función tiene un rol IAM propio. El historial privado se separa por identidad. Los enlaces firmados a informes duran como máximo una hora.
 - **Datos de entrada.** El navegador enmascara patrones conocidos. La detección es parcial. Usa datos ficticios, revisa los informes antes de compartirlos y **no despliegues las plantillas de ejemplo**.
-- **Aislamiento.** En el [ensayo de invitados](guest_aws/perimeter/), CloudFront firmó el acceso a Lambda. El motor trabajó sin salida a Internet, sin Nova y sin acceso al historial privado.
-- **Límites comprobados.** Un origen completó seis auditorías en un minuto y recibió `429` en la séptima. Un segundo origen pudo auditar. La alarma de tráfico deshabilitó la distribución y se retiraron los 33 recursos temporales. El acceso anónimo sigue cerrado.
+- **Aislamiento.** La URL de Lambda requiere firma IAM y el bucket de la web bloquea accesos públicos directos. El historial privado requiere una identidad individual. La demo de invitados conserva en DynamoDB marcas de tiempo y seudónimos temporales para aplicar los límites de uso.
+- **Límites comprobados.** La séptima solicitud desde la misma red en un minuto recibió `429`. Otra red pudo realizar una auditoría. Las alarmas de tráfico pueden interrumpir el servicio antes del vencimiento. Si preparas una prueba con código confidencial, usa la instalación local.
 
 ## Demo local
 
@@ -120,7 +143,7 @@ Abre [127.0.0.1:5173](http://127.0.0.1:5173/) y comprueba que aparece **Modo loc
 
 ## Pruebas
 
-Pasaron **199 pruebas** del proyecto, 166 en Python y 33 en el frontend. La validación también cubrió la compilación de SAM, los recorridos en Chrome, la accesibilidad, la detección de secretos y la revisión de dependencias.
+Pasaron **204 pruebas** del proyecto, 171 en Python y 33 en el frontend. La validación también cubrió la compilación de SAM, los recorridos en Chrome, la accesibilidad, la detección de secretos y la revisión de dependencias.
 
 Para repetir las pruebas unitarias en Windows, abre otra terminal PowerShell en la raíz del repositorio tras instalar las dependencias.
 
@@ -131,7 +154,7 @@ corepack.cmd pnpm test
 Pop-Location
 ```
 
-[Pruebas de seguridad](tests/test_trust_boundaries.py) · [Pruebas del navegador](tests/browser/) · [Validador integral](tests/validate_local.py)
+[Pruebas de la demo pública](tests/test_public_demo.py) · [Pruebas de seguridad](tests/test_trust_boundaries.py) · [Pruebas del navegador](tests/browser/) · [Validador integral](tests/validate_local.py)
 
 ## Autoría y metodología
 

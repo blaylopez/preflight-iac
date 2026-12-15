@@ -103,10 +103,11 @@ def handler(event, context):
             .replace(tzinfo=timezone.utc)
             .timestamp()
         )
+        start = int(os.environ.get("OPEN_EPOCH", end - 1800))
         if (
             os.environ.get("ARMED") != "true"
             or os.environ.get("ENABLE_BEDROCK") != "false"
-            or not end - 1800 <= time.time() < end - 8
+            or not end - 8 * 86400 <= start <= time.time() < end - 8
         ):
             return 403, {}
         if not isinstance(event, str):

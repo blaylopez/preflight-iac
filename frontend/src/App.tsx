@@ -214,7 +214,7 @@ function App({ session, logout }: { session?: Session; logout?: () => void }) {
             </h1>
             <p>
               {guest
-                ? "Usa archivos sin secretos. Al auditar, el motor local recibe el código y aplica 12 reglas."
+                ? "Usa ejemplos o archivos sin secretos. Al auditar, envías el código a AWS para revisar 12 reglas."
                 : "Detecta riesgos y estima costos antes de desplegar en AWS."}
             </p>
           </div>
@@ -581,7 +581,7 @@ function App({ session, logout }: { session?: Session; logout?: () => void }) {
         <p>
           Pulsa Ctrl + Enter o ⌘ + Enter.{" "}
           {guest
-            ? "Puedes ejecutar una auditoría a la vez y hasta seis por minuto. La demo admite 100 intentos en 30 minutos. El nombre del archivo se queda en esta pestaña."
+            ? "Una auditoría a la vez. Hasta seis por minuto por red y 100 en total cada 24 horas. El nombre del archivo se queda en esta pestaña."
             : local
               ? "El modo local aplica 12 controles, estima costos parciales y propone cambios por reglas sin usar AWS ni Nova."
               : "La API verifica tu identidad. Si Bedrock está habilitado, Nova puede evaluar entradas de hasta 12.000 caracteres. Comprueba en Resumen si se usaron solo reglas."}

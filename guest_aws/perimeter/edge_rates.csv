@@ -1,0 +1,6 @@
+key,service,region,sku,usage,unit,start,usd,published
+https,AmazonCloudFront,US,NPFD6SEH9MXS8M4J,US-Requests-Tier2-HTTPS,Requests,0,0.000001,2026-10-19
+post,AmazonCloudFront,US,DCX5PSWXNPZDK63Q,US-Requests-HTTPS-Proxy,Requests,0,0.000001,2026-10-19
+function,AmazonCloudFront,Any,QAZUUEJG8GARJCET,Executions-CloudFrontFunctions,FunctionExecutions,2000000,0.0000001,2026-10-19
+to_viewer,AmazonCloudFront,US,GV2WFGX37Q9PDSHF,US-DataTransfer-Out-Bytes,GB,0,0.085,2026-10-19
+to_origin,AmazonCloudFront,US,AGSZEF5XC2MG4FUH,US-DataTransfer-Out-OBytes,GB,0,0.020,2026-10-19

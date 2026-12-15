@@ -1,0 +1,12 @@
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+ignoreScripts: true
+strictDepBuilds: true
+strictPeerDependencies: true
+verifyStoreIntegrity: true
+saveExact: true
+blockExoticSubdeps: true
+packageManagerStrictVersion: true
+# @types/node 22.20.8. Firma del registro e integridad verificadas en 2-B.
+trustPolicyExclude:
+  - 'undici-types@6.21.0'

@@ -1,0 +1,59 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / frontend
+node_modules/
+dist/
+dist-guest/
+*.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# AWS SAM / CDK
+.aws-sam/
+cdk.out/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfstate
+*.tfstate.*
+samconfig.toml
+samconfig.yaml
+samconfig.yml
+
+# Editors
+.vscode/
+.idea/
+
+# La entrega solo incluye evidencias visuales y eventos de ejecución
+**/docs/*
+!/docs/architecture-aws.png
+!/docs/architecture-aws.svg
+!/docs/demo-ui.png
+!/docs/demo-diff.png
+!/docs/step-functions-flow.png
+!/docs/step-functions-events.json
+
+# Material de grabación local fuera del repositorio
+/*.jpeg
+/*.jpg
+*.wav
+*.m4a
+*.srt
+*.mp4
+/artifacts/3-c/
+
+# Inventario de componentes para revisión local
+/artifacts/security/

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ -x .venv/Scripts/python.exe ]; then
+    exec .venv/Scripts/python.exe -B -E -s -X utf8 tests/security_local.py --staged
+fi
+exec .venv/bin/python -B -E -s -X utf8 tests/security_local.py --staged

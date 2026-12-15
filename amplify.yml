@@ -1,0 +1,18 @@
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - test -n "$PREFLIGHT_API_ENDPOINT" && test -n "$PREFLIGHT_WEB_CLIENT" && test -n "$PREFLIGHT_REPORTS_BUCKET"
+            - corepack pnpm install --frozen-lockfile --ignore-scripts
+            - corepack pnpm audit --audit-level high
+        build:
+          commands:
+            - corepack pnpm test
+            - corepack pnpm build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'

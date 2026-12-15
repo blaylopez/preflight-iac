@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-12",
+  "region": "us-east-1",
+  "source": "CloudWatch Logs / Step Functions Express",
+  "sample": "01-vulnerable-vpc.tf",
+  "clock": "ms since ExecutionStarted",
+  "events": [
+    {
+      "id": 1,
+      "ms": 0,
+      "type": "ExecutionStarted",
+      "state": null
+    },
+    {
+      "id": 2,
+      "ms": 0,
+      "type": "TaskStateEntered",
+      "state": "StaticSecurityAndFinOpsScan"
+    },
+    {
+      "id": 5,
+      "ms": 2304,
+      "type": "LambdaFunctionSucceeded",
+      "state": null
+    },
+    {
+      "id": 6,
+      "ms": 2304,
+      "type": "TaskStateExited",
+      "state": "StaticSecurityAndFinOpsScan"
+    },
+    {
+      "id": 7,
+      "ms": 2304,
+      "type": "ChoiceStateEntered",
+      "state": "ValidTemplate"
+    },
+    {
+      "id": 8,
+      "ms": 2304,
+      "type": "ChoiceStateExited",
+      "state": "ValidTemplate"
+    },
+    {
+      "id": 9,
+      "ms": 2304,
+      "type": "TaskStateEntered",
+      "state": "BedrockWellArchitectedReview"
+    },
+    {
+      "id": 12,
+      "ms": 7538,
+      "type": "LambdaFunctionSucceeded",
+      "state": null
+    },
+    {
+      "id": 13,
+      "ms": 7538,
+      "type": "TaskStateExited",
+      "state": "BedrockWellArchitectedReview"
+    },
+    {
+      "id": 14,
+      "ms": 7538,
+      "type": "TaskStateEntered",
+      "state": "PersistAndGenerateReport"
+    },
+    {
+      "id": 17,
+      "ms": 8895,
+      "type": "LambdaFunctionSucceeded",
+      "state": null
+    },
+    {
+      "id": 18,
+      "ms": 8895,
+      "type": "TaskStateExited",
+      "state": "PersistAndGenerateReport"
+    },
+    {
+      "id": 19,
+      "ms": 8895,
+      "type": "ExecutionSucceeded",
+      "state": null
+    }
+  ],
+  "nova_lite_tokens": {
+    "input": 1741,
+    "output": 422
+  }
+}

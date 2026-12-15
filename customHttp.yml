@@ -1,0 +1,15 @@
+customHeaders:
+  - pattern: '**/*'
+    headers:
+      - key: Strict-Transport-Security
+        value: max-age=31536000
+      - key: X-Frame-Options
+        value: DENY
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: Referrer-Policy
+        value: no-referrer
+      - key: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=()
+      - key: Content-Security-Policy
+        value: "default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-cRNPjQ2uJA9jNHVRGO4nePluz6PgcKQw5SUzjny1NyY='; style-src-attr 'none'; img-src 'self'; font-src 'self'; connect-src https://*.amazonaws.com; object-src 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"

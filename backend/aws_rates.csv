@@ -1,0 +1,20 @@
+key,service,region,sku,usage,unit,start,usd,published
+nat,AmazonEC2,us-east-1,M2YSHUBETB3JX4M4,NatGateway-Hours,Hrs,0,0.045,2026-12-11
+postgres_m5_2xl,AmazonRDS,us-east-1,6JZB32TQSTNARE9X,InstanceUsage:db.m5.2xl,Hrs,0,0.712,2026-12-11
+arm_seconds,AWSLambda,us-east-1,72SBSFWPMDTH8S3J,Lambda-GB-Second-ARM,Lambda-GB-Second,0,0.0000133334,2026-12-10
+x86_seconds,AWSLambda,us-east-1,TG3M4CAGBA3NYQBH,Lambda-GB-Second,Lambda-GB-Second,0,0.0000166667,2026-12-10
+arm_calls,AWSLambda,us-east-1,K7BX6567RJ67A2KE,Request-ARM,Requests,0,0.0000002,2026-12-10
+x86_calls,AWSLambda,us-east-1,GU2ZS9HVP6QTQ7KE,Request,Requests,0,0.0000002,2026-12-10
+http,AmazonApiGateway,us-east-1,FC2TWT2UEPTBKVBX,USE1-ApiGatewayHttpRequest,Requests,0,0.000001,2026-12-10
+read_capacity,AmazonDynamoDB,us-east-1,4V475Q49DCKGXQZ2,ReadCapacityUnit-Hrs,ReadCapacityUnit-Hrs,18600,0.00013,2026-12-10
+write_capacity,AmazonDynamoDB,us-east-1,R6PXMNYCEDGZ2EYN,WriteCapacityUnit-Hrs,WriteCapacityUnit-Hrs,18600,0.00065,2026-12-10
+reads,AmazonDynamoDB,us-east-1,4W4ZMC46EHE8XTTZ,ReadRequestUnits,ReadRequestUnits,0,0.000000125,2026-12-10
+writes,AmazonDynamoDB,us-east-1,FGXVD96DKJMUASY3,WriteRequestUnits,WriteRequestUnits,0,0.000000625,2026-12-10
+put,AmazonS3,us-east-1,E9YHNFENF4XQBZR6,Requests-Tier1,Requests,0,0.000005,2026-12-10
+get,AmazonS3,us-east-1,ZWQ6Q48CRJXX4FXE,Requests-Tier2,Requests,0,0.0000004,2026-12-10
+storage,AmazonS3,us-east-1,WP9ANXZGBYYSGJEA,TimedStorage-ByteHrs,GB-Mo,0,0.023,2026-12-10
+ingestion,AmazonCloudWatch,us-east-1,96K55R2PV3ZZZ3AM,DataProcessing-Bytes,GB,0,0.5,2026-12-11
+input,AmazonBedrock,us-east-1,QRGWJ3P8FT28EYX2,USE1-NovaLite-input-tokens,1K tokens,0,0.00006,2026-12-11
+output,AmazonBedrock,us-east-1,CBZ6A6U7XK8WJ3KA,USE1-NovaLite-output-tokens,1K tokens,0,0.00024,2026-12-11
+express,AmazonStates,us-east-1,AJJXM66BP92T8UX4,USE1-StepFunctions-Request,Requests,0,0.000001,2026-12-10
+duration,AmazonStates,us-east-1,TFDWDW6V2TSZF7M2,USE1-StepFunctions-GB-Second,GB-Seconds,0,0.00001667,2026-12-10

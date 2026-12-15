@@ -1,0 +1,393 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: PreFlight IaC - Auditor serverless de infraestructura
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: "http://127.0.0.1:5173"
+    AllowedPattern: 'https://[a-z0-9-]+[.][a-z0-9]+[.]amplifyapp[.]com|http://(127[.]0[.]0[.]1|localhost):5173'
+  WorkflowLogLevel:
+    Type: String
+    Default: ERROR
+    AllowedValues: [ERROR, ALL]
+  EnableBedrock:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+  BedrockModelId:
+    Type: String
+    Default: "us.amazon.nova-lite-v1:0"
+    AllowedValues: ["us.amazon.nova-lite-v1:0"]
+
+Conditions:
+  UseBedrock: !Equals [!Ref EnableBedrock, 'true']
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures:
+      - arm64
+    MemorySize: 256
+    LoggingConfig:
+      LogFormat: JSON
+      ApplicationLogLevel: INFO
+      SystemLogLevel: WARN
+
+Resources:
+  WebPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolTier: LITE
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: admin_only
+            Priority: 1
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 16
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref WebPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH]
+      AccessTokenValidity: 10
+      IdTokenValidity: 10
+      RefreshTokenValidity: 60
+      TokenValidityUnits: {AccessToken: minutes, IdToken: minutes, RefreshToken: minutes}
+
+  PreFlightHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
+        Authorizers:
+          WebAccess:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${WebPool}"
+              audience: [!Ref WebClient]
+            AuthorizationScopes: [aws.cognito.signin.user.admin]
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowMethods:
+          - POST
+          - GET
+          - OPTIONS
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  AuditHistoryTable:
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: owner, AttributeType: S}
+        - {AttributeName: created, AttributeType: S}
+      KeySchema:
+        - AttributeName: owner
+          KeyType: HASH
+        - AttributeName: created
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  ReportsBucket:
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireReportsAfter7Days
+            Status: Enabled
+            ExpirationInDays: 7
+
+  ReportsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ReportsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnforceTLSOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt ReportsBucket.Arn
+              - !Sub "${ReportsBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  ScannerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: scanner.app.lambda_handler
+      MemorySize: 1024
+      Timeout: 6
+
+  ScannerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ScannerFunction}"
+      RetentionInDays: 7
+
+  AdvisorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: advisor.app.lambda_handler
+      Timeout: 11
+      MemorySize: 1024
+      Environment:
+        Variables:
+          ENABLE_BEDROCK: !Ref EnableBedrock
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: InvokeSelectedProfile
+              Effect: !If [UseBedrock, Allow, Deny]
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}"
+            - Sid: NovaLiteViaProfileOnly
+              Effect: !If [UseBedrock, Allow, Deny]
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-lite-v1:0"
+              Condition:
+                StringEquals:
+                  bedrock:InferenceProfileArn: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}"
+
+  AdvisorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AdvisorFunction}"
+      RetentionInDays: 7
+
+  ReporterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: reporter.app.lambda_handler
+      Timeout: 6
+      MemorySize: 512
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AuditHistoryTable
+          REPORTS_BUCKET: !Ref ReportsBucket
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt AuditHistoryTable.Arn
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+              Resource: !Sub "${ReportsBucket.Arn}/reports/*"
+
+  ReporterLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ReporterFunction}"
+      RetentionInDays: 7
+
+  AuditStateMachineLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/vendedlogs/states/${AWS::StackName}-AuditWorkflow"
+      RetentionInDays: 7
+
+  AuditStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: EXPRESS
+      DefinitionUri: statemachine/audit_workflow.asl.json
+      DefinitionSubstitutions:
+        ScannerFunctionArn: !GetAtt ScannerFunction.Arn
+        AdvisorFunctionArn: !GetAtt AdvisorFunction.Arn
+        ReporterFunctionArn: !GetAtt ReporterFunction.Arn
+      Logging:
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt AuditStateMachineLogGroup.Arn
+        IncludeExecutionData: false
+        Level: !Ref WorkflowLogLevel
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: InvokeAuditFunctions
+              Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource:
+                - !GetAtt ScannerFunction.Arn
+                - !GetAtt AdvisorFunction.Arn
+                - !GetAtt ReporterFunction.Arn
+            - Sid: CloudWatchLogsDelivery
+              Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: !Ref AWS::Region
+
+  ApiTriggerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: api_trigger.app.lambda_handler
+      Timeout: 29
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref AuditStateMachine
+          TABLE_NAME: !Ref AuditHistoryTable
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt AuditHistoryTable.Arn
+            - Sid: StartAuditWorkflowSync
+              Effect: Allow
+              Action: states:StartSyncExecution
+              Resource: !Ref AuditStateMachine
+      Events:
+        WebAudit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PreFlightHttpApi
+            Path: /web/audit
+            Method: POST
+            Auth:
+              Authorizer: WebAccess
+        WebHistory:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PreFlightHttpApi
+            Path: /web/audits
+            Method: GET
+            Auth:
+              Authorizer: WebAccess
+        PostAudit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PreFlightHttpApi
+            Path: /audit
+            Method: POST
+        GetAudits:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PreFlightHttpApi
+            Path: /audits
+            Method: GET
+        GetHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PreFlightHttpApi
+            Path: /health
+            Method: GET
+
+  ApiTriggerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ApiTriggerFunction}"
+      RetentionInDays: 7
+
+  # Cada función escribe solo en su grupo de logs.
+  ScannerLogScope:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref ScannerFunctionRole
+      PolicyName: OwnLogsOnly
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Action: logs:*
+            NotResource: !GetAtt ScannerLogGroup.Arn
+
+  AdvisorLogScope:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref AdvisorFunctionRole
+      PolicyName: OwnLogsOnly
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Action: logs:*
+            NotResource: !GetAtt AdvisorLogGroup.Arn
+
+  ReporterLogScope:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref ReporterFunctionRole
+      PolicyName: OwnLogsOnly
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Action: logs:*
+            NotResource: !GetAtt ReporterLogGroup.Arn
+
+  ApiTriggerLogScope:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref ApiTriggerFunctionRole
+      PolicyName: OwnLogsOnly
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Action: logs:*
+            NotResource: !GetAtt ApiTriggerLogGroup.Arn
+
+Outputs:
+  WebClientId:
+    Value: !Ref WebClient
+  WebPoolId:
+    Value: !Ref WebPool
+  ApiEndpoint:
+    Value: !Sub "https://${PreFlightHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod"
+  StateMachineArn:
+    Value: !Ref AuditStateMachine
+  ReportsBucketName:
+    Value: !Ref ReportsBucket
+  HistoryTableName:
+    Value: !Ref AuditHistoryTable

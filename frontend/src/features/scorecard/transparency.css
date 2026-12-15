@@ -1,0 +1,237 @@
+.transparency {
+  margin-top: 16px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.transparency details {
+  border-top: 1px solid var(--line);
+}
+.transparency details[open] {
+  padding-bottom: 14px;
+}
+.transparency summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  color: #f6f5f1;
+}
+.transparency summary::-webkit-details-marker {
+  display: none;
+}
+.transparency summary svg {
+  flex: none;
+  color: var(--dim);
+}
+.transparency summary b {
+  margin-left: auto;
+  font: 500 12px var(--mono);
+  color: var(--dim);
+}
+.transparency summary:hover,
+.transparency details[open] summary svg:first-child,
+.transparency details[open] summary b,
+.transparency .attention {
+  color: var(--accent);
+}
+.transparency details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.transparency .rule-scale {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.transparency .rule-scale + b {
+  margin-left: 0;
+}
+.rule-scale i {
+  width: 5px;
+  height: 13px;
+  background: #53575e;
+  border-radius: 1px;
+}
+.rule-scale .hit {
+  background: var(--accent);
+}
+.transparency + .pillars {
+  margin-top: 0;
+}
+.transparency strong,
+.summary strong {
+  color: #f6f5f1;
+  font-weight: 600;
+}
+.transparency p + p {
+  margin-top: 6px;
+}
+.transparency button {
+  color: var(--mint);
+  min-height: 42px;
+  gap: 6px;
+  text-align: left;
+  font-weight: 530;
+}
+.transparency button:hover {
+  color: #a2ffe9;
+  text-decoration: underline;
+}
+.transparency button svg {
+  flex: none;
+}
+.rule-group h4 {
+  margin: 16px 0 6px;
+  color: #f6f5f1;
+  font-size: 13px;
+}
+.rule-group li > * {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  width: 100%;
+}
+.rule-group code {
+  min-width: 8ch;
+  font: 12px var(--mono);
+}
+.rule-group svg {
+  margin-left: auto;
+}
+.source-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.transparency .source-filters button {
+  color: var(--dim);
+  border-bottom: 2px solid transparent;
+}
+.source-filters button[aria-pressed="true"] {
+  border-color: currentColor;
+  color: var(--accent);
+}
+.source-filters span,
+.source-count {
+  font: 12px var(--mono);
+}
+.source-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid #70747e;
+  border-radius: 7px;
+  padding-inline: 10px;
+}
+.source-search:focus-within {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.source-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  color: #f6f5f1;
+  font-size: 13px;
+  background: transparent;
+  outline: none;
+}
+.source-search input::placeholder {
+  color: var(--dim);
+}
+.source-count {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+@media (pointer: coarse) {
+  .source-search input {
+    font-size: 16px;
+  }
+}
+.source-lines li,
+.price-lines li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.source-lines li:last-child,
+.price-lines li:last-child {
+  border: none;
+}
+.source-lines li > div,
+.price-lines li > div {
+  display: flex;
+  gap: 0 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.source-lines b,
+.price-lines b {
+  font: 500 12px var(--mono);
+  color: var(--accent);
+}
+.source-lines b {
+  margin-right: 6px;
+}
+.source-lines code {
+  display: block;
+  font: 12px/1.6 var(--mono);
+  padding: 7px 10px;
+  background: var(--surface);
+  border-radius: 5px;
+  color: #d5d7db;
+}
+.source-lines span {
+  display: block;
+  margin-top: 4px;
+  color: var(--mint);
+}
+.price-lines {
+  margin: 6px 0 12px;
+}
+.price-lines svg {
+  display: block;
+  margin: 7px 0;
+}
+.price-lines code {
+  font: 11px var(--mono);
+  display: block;
+  margin-top: 4px;
+}
+.assumptions {
+  list-style: disc;
+  padding-left: 18px;
+  margin: 5px 0 10px;
+}
+@container (max-width: 394px) {
+  .transparency .rule-scale {
+    display: none;
+  }
+  .transparency .rule-scale + b {
+    margin-left: auto;
+  }
+  .transparency summary {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .transparency summary b {
+    font-size: 11px;
+  }
+}
+@container (max-width: 310px) {
+  .transparency summary svg:first-child {
+    display: none;
+  }
+  .transparency summary {
+    flex-wrap: wrap;
+    padding-block: 7px;
+  }
+}

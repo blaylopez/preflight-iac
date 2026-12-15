@@ -1,0 +1,9 @@
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+ignoreScripts: true
+strictDepBuilds: true
+strictPeerDependencies: true
+verifyStoreIntegrity: true
+saveExact: true
+blockExoticSubdeps: true
+packageManagerStrictVersion: true

@@ -1,0 +1,40 @@
+{
+  "Comment": "PreFlight IaC - Flujo sincrono de auditoria DevSecOps & FinOps",
+  "StartAt": "StaticSecurityAndFinOpsScan",
+  "States": {
+    "StaticSecurityAndFinOpsScan": {
+      "Type": "Task",
+      "Resource": "${ScannerFunctionArn}",
+      "Next": "ValidTemplate"
+    },
+    "BedrockWellArchitectedReview": {
+      "Type": "Task",
+      "Resource": "${AdvisorFunctionArn}",
+      "Next": "PersistAndGenerateReport"
+    },
+    "PersistAndGenerateReport": {
+      "Type": "Task",
+      "Resource": "${ReporterFunctionArn}",
+      "End": true
+    },
+    "ValidTemplate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.invalid_template",
+          "IsPresent": true,
+          "Next": "RejectTemplate"
+        }
+      ],
+      "Default": "BedrockWellArchitectedReview"
+    },
+    "RejectTemplate": {
+      "Type": "Pass",
+      "Result": {
+        "invalid_template": true
+      },
+      "End": true
+    }
+  },
+  "TimeoutSeconds": 24
+}
